@@ -12,6 +12,7 @@ import { ConfigService } from './config.service';
 import { PlatformSettings } from './entities/platform-settings.entity';
 import { UpdateConfigDto } from './dto/update-config.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { ApiAuth } from '../common/decorators/api-auth.decorator';
 import { AdminGuard } from '../auth/guards/admin.guard';
 import { Audited } from '../audit/decorators/audited.decorator';
 import { AuditActionType } from '../audit/audit-log.entity';
@@ -64,6 +65,7 @@ export class PlatformConfigController {
 
   @Patch('admin/config')
   @UseGuards(JwtAuthGuard, AdminGuard)
+  @ApiAuth()
   @UsePipes(new ValidationPipe({ whitelist: true, transform: true }))
   @Audited(AuditActionType.ADMIN_ACTION, () => 'config:platform')
   @ApiOperation({

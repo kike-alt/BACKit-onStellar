@@ -3,6 +3,7 @@ import { ValidationPipe } from '@nestjs/common';
 import { Logger } from 'nestjs-pino';
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
 import { AppModule } from './app.module';
+import { ShutdownService } from './health/shutdown.service';
 
 import { configureHttpSecurity } from './security/http-security';
 
@@ -11,6 +12,31 @@ async function bootstrap() {
   app.useLogger(app.get(Logger)); // Use pino logger
 
   app.enableShutdownHooks();
+
+  // Clear shutdown logging with a watchdog so a stuck connection cannot hang the process forever.
+  const shutdownTimeoutMs = parseInt(
+    process.env.SHUTDOWN_TIMEOUT_MS ?? '30000',
+    10,
+  );
+  for (const signal of ['SIGINT', 'SIGTERM'] as const) {
+    process.once(signal, () => {
+      const log = app.get(Logger);
+      log.log(`${signal} received: starting graceful shutdown`, 'Shutdown');
+      app.get(ShutdownService).beginShutdown();
+      log.log(
+        'Closing HTTP server, queues and database connections',
+        'Shutdown',
+      );
+      setTimeout(() => {
+        log.error(
+          `Shutdown exceeded ${shutdownTimeoutMs}ms, forcing exit`,
+          undefined,
+          'Shutdown',
+        );
+        process.exit(1);
+      }, shutdownTimeoutMs).unref();
+    });
+  }
   configureHttpSecurity(app);
 
   // Global validation pipe
@@ -57,7 +83,8 @@ async function bootstrap() {
         scheme: 'bearer',
         bearerFormat: 'JWT',
         name: 'JWT',
-        description: 'Enter JWT token',
+        description:
+          'JWT from POST /auth/verify. Click "Authorize" and paste the token without the "Bearer " prefix.',
         in: 'header',
       },
       'JWT-auth',

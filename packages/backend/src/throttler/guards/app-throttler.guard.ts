@@ -1,6 +1,7 @@
 import { Injectable, ExecutionContext } from '@nestjs/common';
 import { ThrottlerGuard, ThrottlerException } from '@nestjs/throttler';
 import { Request, Response } from 'express';
+import { getClientIp } from '../../common/utils/ip.util';
 
 @Injectable()
 export class AppThrottlerGuard extends ThrottlerGuard {
@@ -8,7 +9,7 @@ export class AppThrottlerGuard extends ThrottlerGuard {
     const user = (req as any).user;
     if (user?.id) return `user_${user.id}`;
     if (user?.address) return `user_${user.address}`;
-    return req.ip ?? req.socket.remoteAddress ?? 'unknown';
+    return getClientIp(req);
   }
 
   protected async throwThrottlingException(

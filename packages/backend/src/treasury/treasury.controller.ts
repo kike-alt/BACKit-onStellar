@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import { ApiTags, ApiOperation } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { ApiAuth } from '../common/decorators/api-auth.decorator';
 import { AdminGuard } from '../auth/guards/admin.guard';
 import { TreasuryService } from './treasury.service';
 import { TreasurySummaryQueryDto } from './dto/treasury-summary.dto';
@@ -14,6 +15,7 @@ import { TreasuryHistoryQueryDto } from './dto/treasury-history.dto';
 
 @ApiTags('admin')
 @UseGuards(JwtAuthGuard, AdminGuard)
+@ApiAuth()
 @Controller('admin/treasury')
 export class TreasuryController {
   constructor(private readonly treasuryService: TreasuryService) {}
